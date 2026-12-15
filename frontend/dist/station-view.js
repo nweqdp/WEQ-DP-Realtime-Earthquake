@@ -11,7 +11,7 @@
   panel.hidden=true;
   panel.setAttribute('aria-label','EarthScope seismic stations');
   panel.innerHTML=`<header><div><small>EARTHSCOPE · IRIS DMC</small><h2>Seismic stations</h2></div><button type="button" data-close aria-label="Close">×</button></header>
-    <p>Live vertical BHZ/HHZ waveforms from up to 64 global IU/II stations plus up to 4 each from Mexico (MX), Costa Rica (TC), Chile (C1), Brazil (BL) and Argentina (RI).</p>
+    <p>Live BHZ/HHZ waveforms from the global IU/II sample and regional stations in Latin America, Pacific islands, New Zealand, Australia, Western and Central Europe. Up to 4 stations per regional network.</p>
     <div class="station-actions"><button type="button" data-start>Start stream</button><button type="button" data-stop disabled>Stop</button></div>
     <p data-status role="status">Stream stopped</p>
     <label><input type="checkbox" data-map checked> Show stations on map</label>
