@@ -24,6 +24,7 @@
     const sources = next === 'sources';
     const shakemap = next === 'mmi';
     const eew = next === 'eew';
+    const autoEew = next === 'auto-eew';
     const tsunami = next === 'tsunami';
     sourcePanel.classList.toggle('panel-visible', sources);
     sourcePanel.style.display = sources ? 'block' : 'none';
@@ -31,9 +32,11 @@
     shakePanel.classList.toggle('panel-visible', shakemap);
     shakePanel.style.display = shakemap ? 'grid' : 'none';
     shakePanel.style.zIndex = shakemap ? '21' : '';
-    feedParts.forEach(part => part.classList.toggle('view-hidden', eew || tsunami));
+    feedParts.forEach(part => part.classList.toggle('view-hidden', eew || autoEew || tsunami));
 
-    const eewPanel = document.querySelector('.eew-view');
+    const eewPanel = document.querySelector('.eew-view:not(.auto-eew-view)');
+    const autoPanel = document.querySelector('.auto-eew-view');
+    if (autoPanel) autoPanel.style.display = autoEew ? 'block' : 'none';
     if (eewPanel) {
       eewPanel.classList.toggle('active', eew);
       eewPanel.style.display = eew ? 'block' : 'none';
@@ -42,7 +45,7 @@
       tsunamiPanel.classList.toggle('active', tsunami);
       tsunamiPanel.style.display = tsunami ? 'block' : 'none';
     }
-    document.body.classList.toggle('eew-mode', eew);
+    document.body.classList.toggle('eew-mode', eew || autoEew);
     monitor.dataset.activeView = next;
 
     if (!changed || !animate) return;
@@ -50,6 +53,7 @@
     if (next === 'sources') window.pgrTabWipe?.(sourcePanel);
     else if (next === 'mmi') window.pgrTabWipe?.(shakePanel);
     else if (next === 'eew') window.pgrTabWipe?.(eewPanel);
+    else if (autoEew) window.pgrTabWipe?.(autoPanel);
     else if (next === 'tsunami') window.pgrTabWipe?.(tsunamiPanel);
     else feedParts.forEach(part => window.pgrTabWipe?.(part));
   };
