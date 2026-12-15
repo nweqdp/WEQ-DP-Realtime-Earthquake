@@ -1,4 +1,4 @@
-# WEQ-DP Realtime Earthquake
+﻿# WEQ-DP Realtime Earthquake
 
 A Windows desktop earthquake monitoring dashboard built with Go, Wails 2 and WebView2. This repository contains the alpha 7.27 Wails project, including its offline map assets and bundled alert sounds.
 
@@ -33,3 +33,4 @@ Intensity scales differ by agency. Reported intensities and estimated wave displ
 This is experimental software. Feed delays, outages and incomplete reports are possible. Use official agency bulletins for emergency decisions. Offline map assets do not provide live earthquake data without a network connection.
 
 Local Go caches, generated executables and output folders are excluded by `.gitignore`.
+
