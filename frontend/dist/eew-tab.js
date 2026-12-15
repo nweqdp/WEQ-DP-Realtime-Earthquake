@@ -168,6 +168,7 @@
     const travelled = Math.max(0, seconds) * speed;
     return travelled > depth ? Math.sqrt(travelled * travelled - depth * depth) : 0;
   }
+  window.weqEewWaveModel = { surfaceWaveRadius, sWavePalette, P_SPEED_KM_S, S_SPEED_KM_S };
   function positionEpicenter() {
     if (simulated) return;
     if (expiresAt && Date.now() >= expiresAt) { returnToEarthquakes(); return; }
