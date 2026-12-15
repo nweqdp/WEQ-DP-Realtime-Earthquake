@@ -7,6 +7,7 @@
   let activeEpicenter = null;
   let positionTimer = 0;
   let lastWaveUpdate = 0;
+  let simulated = false;
   const P_SPEED_KM_S = 6.0;
   const S_SPEED_KM_S = 3.5;
   const epicenterMarker = document.querySelector('#eew-epicenter-marker');
@@ -34,7 +35,12 @@
       <div><small>Report</small><strong id="eew-tab-report">—</strong></div>
       <div><small>Estimated intensity</small><strong id="eew-tab-intensity">—</strong></div>
     </div>
-    <div class="eew-view-details" id="eew-tab-details">Waiting for an early-warning report…</div>
+    <div class="eew-view-details" id="eew-tab-details">
+      <div><small>Location</small><strong id="eew-detail-location">—</strong></div>
+      <div><small>Magnitude</small><strong id="eew-detail-mag">—</strong></div>
+      <div><small>Depth</small><strong id="eew-detail-depth">—</strong></div>
+      <div><small>Origin time</small><strong id="eew-detail-time">—</strong></div>
+    </div>
     <div class="eew-wave-status"><span><i class="p"></i>P wave <b id="eew-p-distance">— km</b></span><span><i class="s"></i>S wave <b id="eew-s-distance">— km</b></span></div>
     <div class="eew-view-rule"><span id="eew-tab-life"></span></div>
     <small class="eew-view-note">Each updated report resets this view. P/S fronts use simplified 6.0/3.5 km/s speeds; they are estimates, not measured boundaries. After three minutes without an update, WEQ-DP returns to Earthquakes.</small>`;
@@ -59,12 +65,23 @@
     const minutes = Math.floor(remaining / 60);
     const seconds = String(remaining % 60).padStart(2, '0');
     field('#eew-tab-countdown').textContent = `${minutes}:${seconds}`;
-    field('#eew-tab-life').style.width = `${remaining / 180 * 100}%`;
+    field('#eew-tab-life').style.width = `${remaining / (simulated ? 120 : 180) * 100}%`;
   };
   const returnToEarthquakes = () => {
+    const wasSimulated = simulated;
+    simulated = false;
     stopTimers();
     field('#eew-tab-countdown').textContent = 'STANDBY';
     field('#eew-tab-life').style.width = '0%';
+    field('#eew-tab-title').textContent = 'No active EEW';
+    field('#eew-tab-subtitle').textContent = 'Early-warning reports will appear here automatically.';
+    for (const id of ['#eew-tab-source', '#eew-tab-report', '#eew-tab-intensity',
+      '#eew-detail-location', '#eew-detail-mag', '#eew-detail-depth', '#eew-detail-time']) {
+      field(id).textContent = '—';
+    }
+    field('#eew-tab-intensity').dataset.level = 'unknown';
+    field('#eew-p-distance').textContent = '— km';
+    field('#eew-s-distance').textContent = '— km';
     expiresAt = 0;
     lastUpdateAt = 0;
     activeEpicenter = null;
@@ -75,9 +92,13 @@
     sFront?.style.setProperty('--wave-diameter', '0px');
     window.clearEEWIntensity?.();
     window.dispatchEvent(new CustomEvent('weq-eew-expired'));
+    if (wasSimulated) window.dispatchEvent(new CustomEvent('weq-sim-eew-expired'));
     window.selectMonitorView?.('feed');
   };
   const show = detail => {
+    if (simulated && !detail.simulated) window.dispatchEvent(new CustomEvent('weq-sim-eew-expired'));
+    simulated = Boolean(detail.simulated);
+    if (simulated) { clearInterval(positionTimer); positionTimer = 0; }
     const source = detail.source || detail.agency || 'EEW';
     const location = detail.location || `${detail.county || ''}${detail.district || ''}` || 'Unspecified region';
     const report = detail.reportNum ?? detail.report ?? '1';
@@ -87,7 +108,7 @@
     epicenterMarker?.style.setProperty('--s-wave-stroke', sWave.stroke);
     document.documentElement.style.setProperty('--s-wave-stroke', sWave.stroke);
     field('#eew-tab-title').textContent = location;
-    field('#eew-tab-subtitle').textContent = detail.warning ? 'EARTHQUAKE WARNING · STRONG SHAKING POSSIBLE' : 'EARTHQUAKE EARLY WARNING · PRELIMINARY ESTIMATE';
+    field('#eew-tab-subtitle').textContent = (simulated ? 'SIMULATION · ' : '') + (detail.warning ? 'EARTHQUAKE WARNING · STRONG SHAKING POSSIBLE' : 'EARTHQUAKE EARLY WARNING · PRELIMINARY ESTIMATE');
     field('#eew-tab-source').textContent = source;
     field('#eew-tab-report').textContent = `#${report}`;
     field('#eew-tab-intensity').textContent = intensity;
@@ -104,26 +125,27 @@
     activeEpicenter = Number.isFinite(latitude) && Number.isFinite(longitude)
       ? {lat: latitude, lon: longitude, depth: Math.max(0, Number(detail.depth) || 0), originMs, hasDedicatedWaveMap: /^CENC\b/i.test(source), label: source + " EEW · " + location}
       : null;
-    epicenterMarker?.classList.toggle('show', Boolean(activeEpicenter));
-    if (activeEpicenter) {
+    epicenterMarker?.classList.toggle('show', Boolean(activeEpicenter) && !simulated);
+    if (activeEpicenter && !simulated) {
       clearInterval(positionTimer);
       positionTimer = setInterval(positionEpicenter, 50);
       positionEpicenter();
     }
     if (epicenterLabel && activeEpicenter) epicenterLabel.textContent = activeEpicenter.label;
-    window.showEEWIntensity?.({...detail, source});
-    const pieces = [];
-    if (Number.isFinite(Number(detail.magnitude))) pieces.push(`Magnitude M${Number(detail.magnitude).toFixed(1)}`);
-    if (Number.isFinite(Number(detail.depth))) pieces.push(`Depth ${Number(detail.depth).toFixed(1)} km`);
-    pieces.push(`Updated ${new Date().toLocaleTimeString([], {hour12:false})}`);
-    field('#eew-tab-details').textContent = pieces.join(' · ');
+    if (!simulated) window.showEEWIntensity?.({...detail, source});
+    const numeric = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
+    const magnitude = detail.magnitude ?? detail.mag;
+    field('#eew-detail-location').textContent = location;
+    field('#eew-detail-mag').textContent = numeric(magnitude) ? `M${Number(magnitude).toFixed(1)}` : '—';
+    field('#eew-detail-depth').textContent = numeric(detail.depth) ? `${Number(detail.depth).toFixed(1)} km` : '—';
+    field('#eew-detail-time').textContent = new Date(originMs).toLocaleString();
     field('#eew-p-distance').textContent = '— km';
     field('#eew-s-distance').textContent = '— km';
     lastWaveUpdate = 0;
     document.querySelector('#preliminary-panel')?.setAttribute('data-open', 'false');
     stopTimers();
     lastUpdateAt = Date.now();
-    expiresAt = lastUpdateAt + IDLE_MS;
+    expiresAt = lastUpdateAt + (simulated ? 120000 : IDLE_MS);
     if (expiresAt <= Date.now()) {
       returnToEarthquakes();
       return;
@@ -138,12 +160,16 @@
   window.addEventListener('weq-shakealert-eew', event => show({...event.detail, source:'ShakeAlert'}));
   window.addEventListener('weq-cwa-eew', event => show({...event.detail, source:event.detail.relay === 'Wolfx backup' ? 'CWA · WOLFX' : 'CWA'}));
   window.showEewTab = show;
+  window.clearSimulatedEewTab = () => {
+    if (simulated) returnToEarthquakes();
+  };
 
   function surfaceWaveRadius(seconds, depth, speed) {
     const travelled = Math.max(0, seconds) * speed;
     return travelled > depth ? Math.sqrt(travelled * travelled - depth * depth) : 0;
   }
   function positionEpicenter() {
+    if (simulated) return;
     if (expiresAt && Date.now() >= expiresAt) { returnToEarthquakes(); return; }
     if (!activeEpicenter || !window.adm1Map || !epicenterMarker) return;
     const map = window.adm1Map;

@@ -725,6 +725,10 @@ func (a *App) PlayMagnitudeAudio(band string) (string, error) {
 		"cencHigh":        "cenc-eew-intensity-7-12.wav",
 		"cwaForecast":     "cwa-eew-forecast-1-4.wav",
 		"cwaWarning":      "cwa-eew-warning-5-7.wav",
+		"eewForecast":     "eew-general.wav",
+		"eewWarning":      "cenc-eew-intensity-7-12.wav",
+		"simForecast":     "cwa-eew-forecast-1-4.wav",
+		"simWarning":      "cwa-eew-warning-5-7.wav",
 		"tsunamiWarning":  "tsunami-warning.wav",
 		"tsunamiAdvisory": "tsunami-advisory.wav",
 		"tsunamiOther":    "tsunami-other.wav",
@@ -817,6 +821,15 @@ func (a *App) ResetCustomAlertSound(key string) error {
 	return nil
 }
 
+func (a *App) HasCustomAlertSound(key string) bool {
+	path, err := userAlertSoundPath(key)
+	if err != nil {
+		return false
+	}
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir() && info.Size() > 0 && info.Size() <= 20<<20
+}
+
 func userAlertSoundPath(key string) (string, error) {
 	if _, ok := configurableAlertSounds[key]; !ok {
 		return "", fmt.Errorf("unknown alert sound category")
@@ -830,6 +843,8 @@ func userAlertSoundPath(key string) (string, error) {
 
 var configurableAlertSounds = map[string]bool{
 	"low": true, "medium": true, "high": true, "cencLow": true, "cencHigh": true, "cwaForecast": true, "cwaWarning": true,
+	"eewForecast": true, "eewWarning": true,
+	"simForecast": true, "simWarning": true,
 	"tsunamiWarning": true, "tsunamiAdvisory": true, "tsunamiOther": true, "mangxuEEW": true, "chinaEEW": true, "shakealertEEW": true,
 }
 
