@@ -1,0 +1,20 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "WEQ-DP Realtime Earthquake",
+  "outputfilename": "WEQ-DP Realtime Earthquake",
+  "frontend:dir": "frontend",
+  "frontend:install": "",
+  "frontend:build": "",
+  "frontend:dev:watcher": "",
+  "author": {
+    "name": "WEQ-DP",
+    "email": ""
+  },
+  "info": {
+    "companyName": "WEQ-DP",
+    "productName": "WEQ-DP Realtime Earthquake",
+    "productVersion": "7.27.0",
+    "copyright": "© 2026 WEQ-DP",
+    "comments": "Worldwide real-time earthquake monitor with isolated history and live alerts"
+  }
+}

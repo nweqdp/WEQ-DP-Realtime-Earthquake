@@ -1,0 +1,187 @@
+/* NEQ-DP visual system adapted for WEQ-DP's earthquake screens. */
+:root {
+  --neq-ink: #edf1f5;
+  --neq-muted: #aeb8c2;
+  --neq-panel: rgba(20, 26, 32, .91);
+  --neq-panel-soft: rgba(30, 37, 44, .88);
+  --neq-edge: rgba(194, 208, 220, .28);
+  --neq-edge-soft: rgba(194, 208, 220, .14);
+  --neq-accent: #63c7b4;
+  --neq-radius: 20px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body, .app { background: #202326; color: var(--neq-ink); }
+.map-tint { box-shadow: none; }
+
+/* Left event console */
+.monitor {
+  isolation: isolate;
+  left: 16px; top: 16px; bottom: 76px;
+  width: min(348px, calc(100vw - 32px));
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--neq-edge);
+  border-radius: var(--neq-radius);
+  background: var(--neq-panel);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 18px 48px rgba(0,0,0,.38), inset 0 1px rgba(255,255,255,.09);
+}
+.monitor > header, .hero { display: none !important; }
+.panel-tabs {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 16px 14px 10px;
+}
+.panel-tabs button {
+  min-width: 0; height: 42px; padding: 0 4px;
+  overflow: hidden; white-space: nowrap;
+  border: 1px solid var(--neq-edge);
+  border-radius: 8px;
+  background: rgba(255,255,255,.035);
+  color: var(--neq-ink);
+  font: 600 11px/1.1 "Segoe UI", Arial, sans-serif;
+  letter-spacing: 0; text-overflow: clip;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+}
+.panel-tabs button:hover { background: rgba(255,255,255,.09); border-color: rgba(220,232,242,.5); }
+.panel-tabs button.active {
+  border-color: rgba(133,211,195,.85);
+  background: rgba(65,145,130,.26);
+  color: #f3fffc;
+  box-shadow: inset 0 -2px var(--neq-accent);
+}
+.panel-title { flex: 0 0 auto; padding: 13px 18px 15px; }
+.panel-title > small, .list-head > span {
+  color: #a5b2bd; font: 700 9px/1.3 "Segoe UI", Arial, sans-serif;
+  letter-spacing: .12em;
+}
+.panel-title h2 { margin: 7px 0 8px; color: var(--neq-ink); font: 550 24px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: -.035em; }
+.panel-title p { margin: 0; color: var(--neq-muted); font: 11px/1.45 "Segoe UI", Arial, sans-serif; }
+.list-head {
+  flex: 0 0 auto; height: 44px; margin: 0 10px 7px; padding: 0 10px 0 12px;
+  border: 1px solid var(--neq-edge-soft); border-radius: 9px;
+  background: rgba(8,12,16,.26);
+}
+.filters { gap: 5px; }
+.filters button {
+  min-width: 42px; height: 25px; padding: 0 7px;
+  border: 1px solid var(--neq-edge); border-radius: 6px;
+  background: rgba(255,255,255,.035); color: #dce3e9;
+  font: 600 9px "Segoe UI", Arial, sans-serif;
+}
+.filters button.active { border-color: #a8d9cf; background: rgba(98,190,170,.3); color: white; }
+.event-list {
+  flex: 1 1 auto; min-height: 0; max-height: none;
+  padding: 3px 10px 12px; overflow-y: auto; overscroll-behavior: contain;
+  background: transparent; scrollbar-color: #68747e transparent;
+}
+.event {
+  grid-template-columns: 48px minmax(0,1fr) 54px;
+  min-height: 72px; margin: 0 0 7px; padding: 8px;
+  border: 1px solid var(--neq-edge-soft); border-radius: 11px;
+  background: linear-gradient(145deg, rgba(255,255,255,.085), rgba(255,255,255,.025));
+  box-shadow: inset 0 1px rgba(255,255,255,.07);
+  transition: background-color .14s ease, border-color .14s ease, transform .14s ease;
+}
+.event:hover, .event.selected { background: rgba(255,255,255,.105); border-color: rgba(220,232,242,.48); }
+.event:active { transform: scale(.99); }
+.event .badge { width: 44px; height: 52px; border-radius: 7px; font: 600 22px "Segoe UI", Arial, sans-serif; }
+.event-copy { min-width: 0; padding: 0 6px; text-align: left; }
+.event-copy b { display: block; overflow: hidden; color: #f2f5f8; font: 650 12px/1.3 "Segoe UI", Arial, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.event-copy small { display: block; margin-top: 5px; color: #aeb8c2; font: 10px/1.25 "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.event-report { align-self: center; text-align: right; }
+.event-report b { display: block; color: #f5f7fa; font: 650 18px/1.1 "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.event-report small { display: block; margin-top: 5px; color: #c4cdd5; font: 700 8px/1.2 "Segoe UI", Arial, sans-serif; }
+.agency-group > header { background: rgba(14,19,25,.9); border-color: var(--neq-edge-soft); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Selected earthquake card */
+.preliminary-panel {
+  top: 18px; right: 18px; width: min(520px, calc(100vw - 390px));
+  min-width: 390px; min-height: 0; max-height: calc(100vh - 36px);
+  padding: 20px 21px 18px; overflow-y: auto;
+  border: 1px solid var(--neq-edge); border-radius: 20px;
+  background: rgba(20,26,32,.94); color: var(--neq-ink);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: 0 18px 48px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.08);
+  pointer-events: none;
+}
+.preliminary-panel[data-open="true"] { pointer-events: auto; }
+.preliminary-tabs { gap: 6px; margin-bottom: 19px; }
+.preliminary-tabs span {
+  min-width: 0; height: 36px; padding: 0 8px;
+  border: 1px solid var(--neq-edge-soft); border-radius: 7px;
+  color: #d6dde3; background: rgba(255,255,255,.025);
+  font: 600 10px "Segoe UI", Arial, sans-serif; white-space: nowrap;
+}
+.preliminary-tabs span.active { border-color: rgba(133,211,195,.8); background: rgba(65,145,130,.22); color: #effffb; }
+.preliminary-panel header p { margin: 0; color: #aeb8c2; font: 600 10px/1.4 "Segoe UI", Arial, sans-serif; letter-spacing: .06em; }
+.preliminary-header-actions b { color: #b5c0c9; font: 600 11px "Segoe UI", Arial, sans-serif; }
+.preliminary-panel > h2 { margin: 22px 0 9px; color: #f0f3f6; font: 650 clamp(22px,2vw,29px)/1.16 "Segoe UI", Arial, sans-serif; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.preliminary-date { margin: 0 0 23px; color: #d4dbe1; font: 600 12px "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.preliminary-stats { gap: 12px; margin-bottom: 20px; }
+.preliminary-stats small { color: #aeb8c2; font: 500 10px "Segoe UI", Arial, sans-serif; }
+.preliminary-stats strong { color: #eef2f6; font: 700 21px "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.preliminary-summary { margin: 0 0 13px; color: #e0e5ea; font: 600 12px/1.55 "Segoe UI", Arial, sans-serif; }
+.preliminary-issued { color: #aeb8c2; font: 500 10px "Segoe UI", Arial, sans-serif; }
+.preliminary-rule { height: 1px; margin: 18px 0 15px; background: var(--neq-edge-soft); }
+.preliminary-panel h3 { margin: 0 0 8px; color: #e9edf1; font: 650 14px "Segoe UI", Arial, sans-serif; }
+.preliminary-note { margin: 0; color: #aeb8c2; font: 10px/1.5 "Segoe UI", Arial, sans-serif; }
+.preliminary-life { margin-top: 13px; background: rgba(255,255,255,.12); }
+.preliminary-life span { background: var(--neq-accent); }
+
+/* Mapside information and controls */
+.network { right: 16px; top: auto; bottom: 82px; width: 194px; padding: 10px 12px; border: 1px solid var(--neq-edge-soft); border-radius: 12px; background: rgba(20,26,32,.84); text-align: left; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.network h2 { margin-bottom: 7px; color: #aeb8c2; font: 700 9px "Segoe UI", Arial, sans-serif; letter-spacing: .1em; }
+.network #sources { display: none; }
+.network p { margin: 0; color: #aeb8c2; font: 9px "Segoe UI", Arial, sans-serif; }
+.network.panel-visible #sources { display: flex; }
+.mmi-legend { left: 378px; right: auto; top: 18px; width: 210px; padding: 11px 13px; border: 1px solid var(--neq-edge); border-radius: 12px; background: rgba(20,26,32,.9); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 12px 32px rgba(0,0,0,.28); }
+.monitor { z-index: 20; pointer-events: auto; }
+.monitor::before, .monitor::after { pointer-events: none !important; }
+.panel-tabs { position: relative; z-index: 22; pointer-events: auto; }
+.panel-tabs button { position: relative; z-index: 23; pointer-events: auto; cursor: pointer; }
+.network.panel-visible, .mmi-legend.panel-visible { z-index: 21 !important; pointer-events: auto; }
+.eew-view.active { display: block !important; visibility: visible; pointer-events: auto; }
+.map-brand { display: none !important; }
+.geo-status { left: 16px; bottom: 76px; border: 1px solid var(--neq-edge); border-radius: 8px; background: rgba(20,26,32,.88); }
+.toolbar { position: static; display: contents; }
+.toolbar .tools-menu { position: fixed; z-index: 30; left: 16px; top: auto; right: auto; bottom: 16px; }
+.toolbar .tools-menu > #tools-toggle { height: 42px; padding: 0 13px; border: 1px solid var(--neq-edge); border-radius: 9px; background: rgba(24,30,36,.93); color: var(--neq-ink); font: 600 13px "Segoe UI", Arial, sans-serif; }
+.toolbar .tools-panel { position: absolute; left: 0; right: auto; top: auto; bottom: 50px; width: 220px; border: 1px solid var(--neq-edge); border-radius: 12px; background: rgba(20,26,32,.97); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.toolbar .map-controls { position: fixed; z-index: 30; right: 16px; bottom: 16px; display: flex; gap: 6px; }
+.toolbar .map-controls button { width: 42px; height: 42px; border: 1px solid var(--neq-edge); border-radius: 9px; background: rgba(24,30,36,.93); color: var(--neq-ink); font: 500 22px "Segoe UI", Arial, sans-serif; }
+.toolbar button:hover { background: rgba(55,65,74,.95); border-color: rgba(220,232,242,.5); }
+.clock { display: none; }
+
+/* Menus and settings use the same restrained glass card treatment. */
+.tools-panel, .modal-card { border: 1px solid var(--neq-edge); border-radius: 16px; background: rgba(20,26,32,.97); box-shadow: 0 18px 48px rgba(0,0,0,.4), inset 0 1px rgba(255,255,255,.07); }
+.tools-panel > small, .modal-card > small { color: #aeb8c2; }
+.modal { background: rgba(7,10,13,.56); }
+.modal-card input, .modal-card select, .magnitude-audio-master, .magnitude-audio-grid > div, .source-control-grid label, .mangxu-agency-grid label { border-color: var(--neq-edge-soft); border-radius: 8px; background: rgba(255,255,255,.045); }
+.modal-card button { border-radius: 7px; }
+
+/* Respect reduced motion and avoid permanent compositor layers. */
+.monitor, .event, .preliminary-panel, .network, .mmi-legend, .tools-panel, .modal-card { will-change: auto; }
+@media (max-width: 900px) {
+  .preliminary-panel { left: 378px; right: 14px; width: auto; min-width: 0; }
+  .mmi-legend { left: auto; right: 14px; top: auto; bottom: 72px; width: 190px; }
+  .network { display: none; }
+}
+@media (max-width: 650px) {
+  .monitor { left: 8px; top: 8px; bottom: 66px; width: min(330px, calc(100vw - 16px)); }
+  .preliminary-panel { left: 8px; right: 8px; top: 8px; max-height: 55vh; padding: 14px; }
+  .preliminary-tabs { margin-bottom: 12px; }
+  .preliminary-tabs span { height: 32px; padding: 0 4px; font-size: 8px; }
+  .preliminary-panel > h2 { margin-top: 14px; font-size: 21px; }
+  .preliminary-date { margin-bottom: 14px; }
+  .preliminary-stats { margin-bottom: 12px; }
+  .preliminary-stats strong { font-size: 16px; }
+  .mmi-legend { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel-tabs button, .event, .filters button, .toolbar button { transition: none !important; }
+}
