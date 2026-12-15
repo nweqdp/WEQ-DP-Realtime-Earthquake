@@ -27,7 +27,7 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 7, G: 12, B: 18, A: 1},
 		AssetServer:      &assetserver.Options{Assets: assets},
 		OnStartup:        app.startup,
-		OnShutdown:       func(ctx context.Context) { _ = app.StopIIGEAWebhook() },
+		OnShutdown:       func(ctx context.Context) { app.StopStationStream(); app.StopHistoricalReplay(); _ = app.StopIIGEAWebhook() },
 		Bind:             []interface{}{app},
 		Windows: &windows.Options{
 			WebviewIsTransparent: false,

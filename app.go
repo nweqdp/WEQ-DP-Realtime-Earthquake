@@ -38,6 +38,8 @@ var bundledAlertAudio embed.FS
 
 type App struct {
 	ctx          context.Context
+	stations     stationStream
+	replay       historicalReplay
 	googleMu     sync.RWMutex
 	googleKey    string
 	googleVoices map[string]string
@@ -717,24 +719,29 @@ func (a *App) StopIIGEAPublicTunnel() error {
 }
 
 func (a *App) PlayMagnitudeAudio(band string) (string, error) {
+	return playAlertAudio(band)
+}
+
+func playAlertAudio(band string) (string, error) {
 	files := map[string]string{
-		"low":             "magnitude-2.5-4.9.wav",
-		"medium":          "magnitude-5.0-6.9.wav",
-		"high":            "magnitude-7.0-9.9.wav",
-		"cencLow":         "cenc-eew-intensity-1-6.wav",
-		"cencHigh":        "cenc-eew-intensity-7-12.wav",
-		"cwaForecast":     "cwa-eew-forecast-1-4.wav",
-		"cwaWarning":      "cwa-eew-warning-5-7.wav",
-		"eewForecast":     "eew-general.wav",
-		"eewWarning":      "cenc-eew-intensity-7-12.wav",
-		"simForecast":     "cwa-eew-forecast-1-4.wav",
-		"simWarning":      "cwa-eew-warning-5-7.wav",
-		"tsunamiWarning":  "tsunami-warning.wav",
-		"tsunamiAdvisory": "tsunami-advisory.wav",
-		"tsunamiOther":    "tsunami-other.wav",
-		"mangxuEEW":       "eew-general.wav",
-		"chinaEEW":        "eew-general.wav",
-		"shakealertEEW":   "eew-general.wav",
+		"low":                   "magnitude-2.5-4.9.wav",
+		"medium":                "magnitude-5.0-6.9.wav",
+		"high":                  "magnitude-7.0-9.9.wav",
+		"cencLow":               "cenc-eew-intensity-1-6.wav",
+		"cencHigh":              "cenc-eew-intensity-7-12.wav",
+		"cwaForecast":           "cwa-eew-forecast-1-4.wav",
+		"cwaWarning":            "cwa-eew-warning-5-7.wav",
+		"eewForecast":           "eew-general.wav",
+		"eewWarning":            "cenc-eew-intensity-7-12.wav",
+		"simForecast":           "cwa-eew-forecast-1-4.wav",
+		"simWarning":            "cwa-eew-warning-5-7.wav",
+		"tsunamiWarning":        "tsunami-warning.wav",
+		"tsunamiAdvisory":       "tsunami-advisory.wav",
+		"tsunamiOther":          "tsunami-other.wav",
+		"mangxuEEW":             "eew-general.wav",
+		"chinaEEW":              "eew-general.wav",
+		"shakealertEEW":         "eew-general.wav",
+		"experimentalDetection": "experimental-detection.wav",
 	}
 	name, ok := files[band]
 	if !ok {
@@ -842,7 +849,8 @@ func userAlertSoundPath(key string) (string, error) {
 }
 
 var configurableAlertSounds = map[string]bool{
-	"low": true, "medium": true, "high": true, "cencLow": true, "cencHigh": true, "cwaForecast": true, "cwaWarning": true,
+	"experimentalDetection": true,
+	"low":                   true, "medium": true, "high": true, "cencLow": true, "cencHigh": true, "cwaForecast": true, "cwaWarning": true,
 	"eewForecast": true, "eewWarning": true,
 	"simForecast": true, "simWarning": true,
 	"tsunamiWarning": true, "tsunamiAdvisory": true, "tsunamiOther": true, "mangxuEEW": true, "chinaEEW": true, "shakealertEEW": true,
