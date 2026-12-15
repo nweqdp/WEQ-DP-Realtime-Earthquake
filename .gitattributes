@@ -1,2 +1,12 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# WEQ-DP dashboard source lives directly in frontend/dist.
+frontend/dist/*.js linguist-generated=false linguist-vendored=false linguist-detectable
+frontend/dist/*.css linguist-generated=false linguist-vendored=false
+frontend/dist/*.html linguist-generated=false linguist-vendored=false
+
+# Exclude bundled third-party code and generated map data.
+frontend/dist/maplibre-gl.* linguist-vendored
+frontend/dist/adm1-map.js linguist-generated
+frontend/dist/tiles/** linguist-generated
