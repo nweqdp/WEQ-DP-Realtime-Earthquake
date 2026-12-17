@@ -107,7 +107,7 @@
     const map = window.adm1Map;
     if (!map || !map.isStyleLoaded()) return;
     if (!map.getSource('cenc-eew-waves')) setupMap();
-    map.getSource('cenc-eew-waves')?.setData(waveData(active));
+    map.getSource('cenc-eew-waves')?.setData(window.weqEewFocusEnabled ? EMPTY : waveData(active));
   }
 
   function setPanel(report) {
@@ -122,7 +122,7 @@
     document.querySelector('#cenc-eew-intensity').textContent = report.intensity || '—';
     document.querySelector('#cenc-eew-issued').textContent = `Event ${report.eventId} · Report ${report.reportNum}${report.reportTime ? ` · issued ${report.reportTime}` : ''}`;
     const map = window.adm1Map;
-    if (map) {
+    if (map && !window.weqEewFocusEnabled) {
       const longitude = typeof wrappedLongitude === 'function' ? wrappedLongitude(report.lon, map.getCenter().lng) : report.lon;
       map.easeTo({center: [longitude, report.lat], zoom: Math.max(5.5, map.getZoom()), duration: 1500});
     }

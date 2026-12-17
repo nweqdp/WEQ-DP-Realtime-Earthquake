@@ -16,6 +16,7 @@ import (
 	_ "image/jpeg"
 	"image/png"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	neturl "net/url"
@@ -28,6 +29,8 @@ import (
 	"syscall"
 	"time"
 	"unsafe"
+
+	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // Bundled WAV defaults remain available even when an installation's audio
@@ -37,27 +40,34 @@ import (
 var bundledAlertAudio embed.FS
 
 type App struct {
-	ctx          context.Context
-	stations     stationStream
-	replay       historicalReplay
-	googleMu     sync.RWMutex
-	googleKey    string
-	googleVoices map[string]string
-	elevenMu     sync.RWMutex
-	elevenKey    string
-	elevenVoices map[string]string
-	azureMu      sync.RWMutex
-	azureKey     string
-	azureRegion  string
-	azureVoices  map[string]string
-	cwaMu        sync.RWMutex
-	cwaKey       string
-	iigeaMu      sync.RWMutex
-	iigeaServer  *http.Server
-	iigeaToken   string
-	iigeaSeq     uint64
-	iigeaLatest  map[string]interface{}
-	iigeaTunnel  *exec.Cmd
+	ctx                 context.Context
+	stationMu           sync.Mutex
+	stationStops        map[string]context.CancelFunc
+	stationRuns         map[string]uint64
+	stationRunSequence  uint64
+	stationProviders    map[string]stationUpdate
+	stationState        stationUpdate
+	stationLookups      chan stationLookup
+	stationLookupQueued sync.Map
+	stationLocations    sync.Map
+	googleMu            sync.RWMutex
+	googleKey           string
+	googleVoices        map[string]string
+	elevenMu            sync.RWMutex
+	elevenKey           string
+	elevenVoices        map[string]string
+	azureMu             sync.RWMutex
+	azureKey            string
+	azureRegion         string
+	azureVoices         map[string]string
+	cwaMu               sync.RWMutex
+	cwaKey              string
+	iigeaMu             sync.RWMutex
+	iigeaServer         *http.Server
+	iigeaToken          string
+	iigeaSeq            uint64
+	iigeaLatest         map[string]interface{}
+	iigeaTunnel         *exec.Cmd
 }
 
 var allowedFeeds = map[string]bool{
@@ -150,7 +160,7 @@ func (a *App) fetchTsunamiURL(rawURL string, maxBytes int64) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("User-Agent", "WEQ-DP-Realtime-Earthquake/7.27 (tsunami bulletin client)")
+	req.Header.Set("User-Agent", "WEQ-DP-Realtime-Earthquake/8.0.20 (tsunami bulletin client)")
 	req.Header.Set("Accept", "application/geo+json, application/json, application/xml, text/xml")
 	res, err := client.Do(req)
 	if err != nil {
@@ -468,8 +478,12 @@ func (a *App) fetchMapURL(rawURL string) (string, error) {
 	return string(body), nil
 }
 
-func NewApp() *App                         { return &App{} }
-func (a *App) startup(ctx context.Context) { a.ctx = ctx }
+func NewApp() *App { return &App{} }
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+	a.stationLookups = make(chan stationLookup, 200)
+	go a.runStationLocationLookups(ctx)
+}
 
 // ConfigureIIGEAWebhook starts a loopback-only receiver. A public HTTPS tunnel
 // may forward to this address without exposing a listener on the local network.
@@ -724,24 +738,23 @@ func (a *App) PlayMagnitudeAudio(band string) (string, error) {
 
 func playAlertAudio(band string) (string, error) {
 	files := map[string]string{
-		"low":                   "magnitude-2.5-4.9.wav",
-		"medium":                "magnitude-5.0-6.9.wav",
-		"high":                  "magnitude-7.0-9.9.wav",
-		"cencLow":               "cenc-eew-intensity-1-6.wav",
-		"cencHigh":              "cenc-eew-intensity-7-12.wav",
-		"cwaForecast":           "cwa-eew-forecast-1-4.wav",
-		"cwaWarning":            "cwa-eew-warning-5-7.wav",
-		"eewForecast":           "eew-general.wav",
-		"eewWarning":            "cenc-eew-intensity-7-12.wav",
-		"simForecast":           "cwa-eew-forecast-1-4.wav",
-		"simWarning":            "cwa-eew-warning-5-7.wav",
-		"tsunamiWarning":        "tsunami-warning.wav",
-		"tsunamiAdvisory":       "tsunami-advisory.wav",
-		"tsunamiOther":          "tsunami-other.wav",
-		"mangxuEEW":             "eew-general.wav",
-		"chinaEEW":              "eew-general.wav",
-		"shakealertEEW":         "eew-general.wav",
-		"experimentalDetection": "experimental-detection.wav",
+		"low":             "magnitude-2.5-4.9.wav",
+		"medium":          "magnitude-5.0-6.9.wav",
+		"high":            "magnitude-7.0-9.9.wav",
+		"cencLow":         "cenc-eew-intensity-1-6.wav",
+		"cencHigh":        "cenc-eew-intensity-7-12.wav",
+		"cwaForecast":     "cwa-eew-forecast-1-4.wav",
+		"cwaWarning":      "cwa-eew-warning-5-7.wav",
+		"eewForecast":     "eew-general.wav",
+		"eewWarning":      "cenc-eew-intensity-7-12.wav",
+		"simForecast":     "cwa-eew-forecast-1-4.wav",
+		"simWarning":      "cwa-eew-warning-5-7.wav",
+		"tsunamiWarning":  "tsunami-warning.wav",
+		"tsunamiAdvisory": "tsunami-advisory.wav",
+		"tsunamiOther":    "tsunami-other.wav",
+		"mangxuEEW":       "eew-general.wav",
+		"chinaEEW":        "eew-general.wav",
+		"shakealertEEW":   "eew-general.wav",
 	}
 	name, ok := files[band]
 	if !ok {
@@ -817,6 +830,56 @@ func (a *App) SetCustomAlertSound(key, encoded string) error {
 	return os.WriteFile(path, data, 0600)
 }
 
+// SelectCustomAlertSound keeps WAV data on the native side of the WebView
+// bridge. Large base64 messages can exhaust the renderer's memory.
+func (a *App) SelectCustomAlertSound(key string) (name string, err error) {
+	log.Printf("sound picker: requested category=%s", key)
+	defer func() {
+		if err != nil {
+			log.Printf("sound picker: failed category=%s error=%v", key, err)
+		} else if name != "" {
+			log.Printf("sound picker: saved category=%s", key)
+		} else {
+			log.Printf("sound picker: cancelled category=%s", key)
+		}
+	}()
+	path, err := userAlertSoundPath(key)
+	if err != nil {
+		return "", err
+	}
+	if a.ctx == nil {
+		return "", fmt.Errorf("application window is not ready")
+	}
+	selected, err := wailsruntime.OpenFileDialog(a.ctx, wailsruntime.OpenDialogOptions{
+		Title:   "Choose alert WAV",
+		Filters: []wailsruntime.FileFilter{{DisplayName: "WAV audio (*.wav)", Pattern: "*.wav"}},
+	})
+	log.Printf("sound picker: dialog returned category=%s selected=%t", key, selected != "")
+	if err != nil || selected == "" {
+		return "", err
+	}
+	file, err := os.Open(selected)
+	if err != nil {
+		return "", fmt.Errorf("open WAV: %w", err)
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, (20<<20)+1))
+	log.Printf("sound picker: read category=%s bytes=%d", key, len(data))
+	if err != nil {
+		return "", fmt.Errorf("read WAV: %w", err)
+	}
+	if len(data) < 44 || len(data) > 20<<20 || string(data[:4]) != "RIFF" || string(data[8:12]) != "WAVE" {
+		return "", fmt.Errorf("select a valid WAV file under 20 MB")
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		return "", err
+	}
+	return filepath.Base(selected), nil
+}
+
 func (a *App) ResetCustomAlertSound(key string) error {
 	path, err := userAlertSoundPath(key)
 	if err != nil {
@@ -849,8 +912,7 @@ func userAlertSoundPath(key string) (string, error) {
 }
 
 var configurableAlertSounds = map[string]bool{
-	"experimentalDetection": true,
-	"low":                   true, "medium": true, "high": true, "cencLow": true, "cencHigh": true, "cwaForecast": true, "cwaWarning": true,
+	"low": true, "medium": true, "high": true, "cencLow": true, "cencHigh": true, "cwaForecast": true, "cwaWarning": true,
 	"eewForecast": true, "eewWarning": true,
 	"simForecast": true, "simWarning": true,
 	"tsunamiWarning": true, "tsunamiAdvisory": true, "tsunamiOther": true, "mangxuEEW": true, "chinaEEW": true, "shakealertEEW": true,

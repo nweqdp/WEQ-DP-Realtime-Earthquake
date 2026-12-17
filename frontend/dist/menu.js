@@ -10,7 +10,6 @@ let toolsCloseTimer=0;
 function closeToolsMenu(){
   if(!toolsPanel.classList.contains('open')||toolsPanel.classList.contains('closing'))return;
   toolsPanel.classList.add('closing');
-  window.flashWilleTransition?.(toolsPanel);
   toolsToggle.setAttribute('aria-expanded','false');
   clearTimeout(toolsCloseTimer);
   toolsCloseTimer=setTimeout(()=>toolsPanel.classList.remove('open','closing'),230);
@@ -21,12 +20,17 @@ toolsToggle.addEventListener('click',event=>{
   const open=!toolsPanel.classList.contains('open')||toolsPanel.classList.contains('closing');
   clearTimeout(toolsCloseTimer);
   toolsPanel.classList.remove('closing');
-  if(open){toolsPanel.classList.add('open');window.pgrEnter?.(toolsPanel)}else closeToolsMenu();
+  if(open){toolsPanel.classList.add('open')}else closeToolsMenu();
   toolsToggle.setAttribute('aria-expanded',String(open));
 });
 toolsPanel.addEventListener('click',event=>event.stopPropagation());
 document.addEventListener('click',closeToolsMenu);
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeToolsMenu()});
+
+document.querySelector('#stations-open')?.addEventListener('click',()=>{
+  closeToolsMenu();
+  document.querySelector('#station-modal')?.classList.add('open');
+});
 
 document.querySelector('#voice').onclick=()=>{
   setVoiceAlerts(!voice);

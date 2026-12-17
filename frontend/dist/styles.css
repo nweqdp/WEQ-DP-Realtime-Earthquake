@@ -154,7 +154,7 @@ body.eew-mode .eew-view-rule span{background:linear-gradient(90deg,var(--wille-b
 .network.panel-visible,.mmi-legend.panel-visible{animation:wille-card-enter .24s ease-out both}
 .tools-panel{border-radius:5px;background:linear-gradient(145deg,rgba(9,29,47,.94),rgba(7,14,24,.95));box-shadow:inset 0 1px 0 rgba(180,234,255,.12),0 15px 34px rgba(0,0,0,.4)}
 .tools-panel>small{color:#8bdcf6}
-.tools-panel.open{animation:wille-card-enter .2s ease-out both}
+
 .toolbar .tools-panel>button{border-radius:4px;transition:background .15s ease,border-color .15s ease,transform .15s ease}
 .toolbar .tools-panel>button:hover{border-color:rgba(97,220,255,.5);transform:translateX(2px)}
 .toolbar button,.toolbar .map-controls button{transition:background .15s ease,border-color .15s ease,color .15s ease,transform .15s ease}
@@ -317,13 +317,13 @@ body.eew-mode .eew-view-rule span{background:linear-gradient(90deg,var(--wille-b
 .modal.open .modal-card.pgr-enter{animation:pgr-slit-open 180ms cubic-bezier(.16,1,.3,1) both}
 .modal:not(.open) .modal-card>*{opacity:0;transform:scale(.98);transition:opacity 80ms ease-out,transform 80ms ease-out}
 .modal-card.pgr-enter>*{animation:pgr-telemetry-pop 140ms ease-out 60ms both}
-.tools-panel{transform-origin:center;opacity:0;transform:scaleY(.02);transition:opacity 80ms ease-out,transform 140ms cubic-bezier(.16,1,.3,1) 80ms;will-change:transform,opacity}
-.tools-panel.open{opacity:1;transform:scaleY(1)}
-.tools-panel.open.pgr-enter{animation:pgr-slit-open 180ms cubic-bezier(.16,1,.3,1) both}
-.tools-panel.closing{opacity:0;transform:scaleY(0);transition:opacity 80ms ease-out,transform 140ms cubic-bezier(.16,1,.3,1) 80ms}
-.tools-panel.closing>*{opacity:0;transform:scale(.98);transition:opacity 80ms ease-out,transform 80ms ease-out}
-.tools-panel.pgr-enter>*{animation:pgr-telemetry-pop 140ms ease-out 60ms both}
-.tools-panel.pgr-enter>*:nth-child(2){animation-delay:65ms}.tools-panel.pgr-enter>*:nth-child(3){animation-delay:75ms}.tools-panel.pgr-enter>*:nth-child(4){animation-delay:85ms}.tools-panel.pgr-enter>*:nth-child(5){animation-delay:95ms}.tools-panel.pgr-enter>*:nth-child(6){animation-delay:105ms}.tools-panel.pgr-enter>*:nth-child(7){animation-delay:115ms}
+
+
+
+
+
+
+
 .preliminary-panel{opacity:0;visibility:hidden;transform:scaleY(.02);transform-origin:center;transition:opacity 80ms ease-out,transform 140ms cubic-bezier(.16,1,.3,1) 80ms,visibility 0s linear 220ms;will-change:transform,opacity}
 .preliminary-panel[data-open="true"]{opacity:1;visibility:visible;transform:scaleY(1);transition-delay:0s}
 .preliminary-panel::after,.cenc-eew-panel::after{content:"";position:absolute;inset:0;border:1px solid rgba(255,255,255,.35);border-radius:inherit;opacity:0;pointer-events:none;z-index:2}
@@ -420,3 +420,8 @@ body.eew-mode .cenc-eew-panel[data-open="true"]{transform:scaleY(1);opacity:1;vi
 .event .badge.cwa-intensity.cwa-rank-8{background:#d7191c;color:#fff}
 .event .badge.cwa-intensity.cwa-rank-9{background:#8e44ad;color:#fff}
 .eew-epicenter-marker .eew-wavefront-s{border-color:var(--s-wave-stroke,rgba(255,163,72,.88));background:var(--s-wave-fill,transparent);box-shadow:0 0 8px var(--s-wave-stroke,rgba(255,163,72,.3))}.eew-wavefront-s i{color:var(--s-wave-stroke, #ffa348)}.eew-wave-status i.s{background:var(--s-wave-stroke,#ffa348)}.eew-wave-status span:last-child b{color:var(--s-wave-stroke,#ffa348)}
+
+/* Keep wave fronts steady; only the epicenter cross may flash. */
+.eew-epicenter-marker{animation:none}
+.eew-epicenter-marker:before,.eew-epicenter-marker:after{animation:eew-x-flash .8s steps(2,end) infinite}
+.eew-epicenter-marker .eew-wavefront{animation:none}

@@ -32,4 +32,12 @@ epicenterLabel.textContent=event.place;
 }
 
 document.addEventListener('visibilitychange',()=>scheduleMarkerPosition(0));
+window.addEventListener('weq-earthquake-received', event=>{
+  const report=event.detail;
+  if(!report || window.isEEWEvent?.(report)) return;
+  if(!Number.isFinite(Number(report.lat)) || !Number.isFinite(Number(report.lon))) return;
+  if(events.some(item=>item.id===report.id)) selected=report.id;
+  window.selectMonitorView?.('feed');
+  positionEpicenterMarker();
+});
 scheduleMarkerPosition(0);

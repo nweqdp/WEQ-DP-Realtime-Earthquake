@@ -244,6 +244,7 @@ async function startADM1Map(){
       map.addLayer({id:'adm1-lines',type:'line',source:'adm1','source-layer':'regions',paint:{'line-color':'#737782','line-opacity':['interpolate',['linear'],['zoom'],.5,.55,4,.78,8,.92],'line-width':['interpolate',['linear'],['zoom'],.5,.45,4,.75,8,1.25]}});
       map.addLayer({id:'intensity-outline',type:'line',source:'adm1','source-layer':'regions',filter:['==',['get','shapeID'],''],paint:{'line-color':'#f6fbff','line-opacity':0,'line-width':['interpolate',['linear'],['zoom'],.5,.9,4,1.35,8,2]}});
       adm1MapReady=true;
+      window.weqMapReady=true;
       status.textContent=`Offline ADM1 map · ${catalog.countries.length} countries · ${catalog.countries.reduce((sum,country)=>sum+country.count,0).toLocaleString()} regions`;
       setTimeout(()=>status.style.display='none',3500);
       if(pendingMapEvent){moveToEarthquake(pendingMapEvent,false);loadEventLayers(pendingMapEvent)}

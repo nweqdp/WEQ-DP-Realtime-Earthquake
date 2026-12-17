@@ -1,3 +1,4 @@
+(() => {
 const enterTimers=new WeakMap();
 const tabWipeTimers=new WeakMap();
 
@@ -35,30 +36,4 @@ const surfaceObserver=new MutationObserver(records=>{
 });
 surfaceObserver.observe(document.querySelector('.app')||document.body,{subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['class','data-open']});
 
-const toolsToggle=document.querySelector('#tools-toggle');
-const toolsPanel=document.querySelector('#tools-panel');
-let toolsCloseTimer=0;
-
-function closeToolsMenu(){
-  if(!toolsPanel.classList.contains('open')||toolsPanel.classList.contains('closing'))return;
-  toolsPanel.classList.add('closing');
-  toolsToggle.setAttribute('aria-expanded','false');
-  clearTimeout(toolsCloseTimer);
-  toolsCloseTimer=setTimeout(()=>toolsPanel.classList.remove('open','closing'),230);
-}
-toolsToggle.addEventListener('click',event=>{
-  event.stopPropagation();
-  const open=!toolsPanel.classList.contains('open')||toolsPanel.classList.contains('closing');
-  clearTimeout(toolsCloseTimer);
-  toolsPanel.classList.remove('closing');
-  if(open){toolsPanel.classList.add('open');pgrEnter(toolsPanel)}else closeToolsMenu();
-  toolsToggle.setAttribute('aria-expanded',String(open));
-});
-toolsPanel.addEventListener('click',event=>event.stopPropagation());
-document.addEventListener('click',closeToolsMenu);
-document.addEventListener('keydown',event=>{if(event.key==='Escape')closeToolsMenu()});
-
-document.querySelector('#voice').onclick=()=>{
-  setVoiceAlerts(!voice);
-  if(voice){window.unlockMagnitudeAudio?.();speakAnnouncement('Earthquake voice alerts enabled.');}
-};
+})();

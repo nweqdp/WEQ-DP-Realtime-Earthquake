@@ -95,7 +95,7 @@
     if (wasSimulated) window.dispatchEvent(new CustomEvent('weq-sim-eew-expired'));
     window.selectMonitorView?.('feed');
   };
-  const show = detail => {
+  const renderEew = (detail, receivedAt = Date.now()) => {
     if (simulated && !detail.simulated) window.dispatchEvent(new CustomEvent('weq-sim-eew-expired'));
     simulated = Boolean(detail.simulated);
     if (simulated) { clearInterval(positionTimer); positionTimer = 0; }
@@ -123,7 +123,7 @@
     }
     if (!Number.isFinite(originMs)) originMs = Date.now();
     activeEpicenter = Number.isFinite(latitude) && Number.isFinite(longitude)
-      ? {lat: latitude, lon: longitude, depth: Math.max(0, Number(detail.depth) || 0), originMs, hasDedicatedWaveMap: /^CENC\b/i.test(source), label: source + " EEW · " + location}
+      ? {lat: latitude, lon: longitude, depth: Math.max(0, Number(detail.depth) || 0), originMs, hasDedicatedWaveMap: false, label: source + " EEW · " + location}
       : null;
     epicenterMarker?.classList.toggle('show', Boolean(activeEpicenter) && !simulated);
     if (activeEpicenter && !simulated) {
@@ -144,7 +144,7 @@
     lastWaveUpdate = 0;
     document.querySelector('#preliminary-panel')?.setAttribute('data-open', 'false');
     stopTimers();
-    lastUpdateAt = Date.now();
+    lastUpdateAt = receivedAt;
     expiresAt = lastUpdateAt + (simulated ? 120000 : IDLE_MS);
     if (expiresAt <= Date.now()) {
       returnToEarthquakes();
@@ -159,6 +159,57 @@
   window.addEventListener('weq-cenc-eew', event => show({...event.detail, source:'CENC'}));
   window.addEventListener('weq-shakealert-eew', event => show({...event.detail, source:'ShakeAlert'}));
   window.addEventListener('weq-cwa-eew', event => show({...event.detail, source:event.detail.relay === 'Wolfx backup' ? 'CWA · WOLFX' : 'CWA'}));
+  // Keep independent events alive while the map rotates between them.
+  const events = new Map();
+  window.weqEewFocusEnabled = true;
+  let focused = '', nextFocusAt = 0, pendingFocus = '';
+  function focus(key, moveMap) {
+    const entry = events.get(key);
+    if (!entry) return;
+    focused = key;
+    nextFocusAt = Date.now() + 5000;
+    entry.render();
+    if (!moveMap) return;
+    const map = window.adm1Map;
+    const d = entry.detail;
+    const lat = Number(d.lat ?? d.latitude), lon = Number(d.lon ?? d.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    if (!map || !window.weqMapReady) { pendingFocus = key; return; }
+    pendingFocus = '';
+    const origin = Number(d.originMs);
+    const elapsed = Number.isFinite(origin) && origin > 1e11 ? Math.max(0, (Date.now()-origin)/1000) : 0;
+    const radius = Math.max(15, Math.min(3000, elapsed * P_SPEED_KM_S));
+    const dy = radius / 111.2, dx = Math.min(180, dy / Math.max(.15, Math.cos(lat*Math.PI/180)));
+    map.fitBounds([[lon-dx, Math.max(-85,lat-dy)], [lon+dx, Math.min(85,lat+dy)]],
+      {padding:{top:70,bottom:70,left:330,right:330}, maxZoom:9, duration:800});
+  }
+  function tickFocus() {
+    if (simulated) return;
+    const now = Date.now();
+    for (const [key, entry] of events) if (entry.until <= now) events.delete(key);
+    const keys = [...events.keys()];
+    if (!keys.length) { focused = ''; return; }
+    if (pendingFocus && pendingFocus === focused && window.weqMapReady) focus(focused, true);
+    if (!events.has(focused)) { focus(keys[0], true); return; }
+    if (keys.length > 1 && now >= nextFocusAt) {
+      focus(keys[(keys.indexOf(focused)+1)%keys.length], true);
+    }
+  }
+  function register(key, detail, until, render) {
+    const existing = events.has(key);
+    events.set(key, {detail, until, render});
+    if (!focused || !events.has(focused)) focus(key, true);
+    else if (focused === key && existing) render();
+    if (events.size > 1 && !existing) { nextFocusAt = Date.now()+5000; focus(focused, true); }
+  }
+  function show(detail) {
+    if (detail.simulated) { renderEew(detail); return; }
+    const received = Date.now();
+    const key = (detail.source || detail.agency || 'EEW') + ':' +
+      (detail.eventId || detail.id || detail.originMs || detail.originTime || detail.location || 'unknown');
+    register(key, detail, received + IDLE_MS, () => renderEew(detail, received));
+  }
+  setInterval(tickFocus, 250);
   window.showEewTab = show;
   window.clearSimulatedEewTab = () => {
     if (simulated) returnToEarthquakes();
